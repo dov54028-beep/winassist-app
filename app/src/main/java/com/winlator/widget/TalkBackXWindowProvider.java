@@ -92,10 +92,8 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
         if (info.isEditable()) info.setInputType(InputType.TYPE_CLASS_TEXT);
         info.setVisibleToUser(true);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_FOCUS);
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_ACCESSIBILITY_FOCUS);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_FOCUS);
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS);
         info.setBoundsInParent(getAbsoluteBounds(window));
         for (Window child : window.getChildren()) {
             if (isAccessible(child)) info.addChild(hostView, child.id);
