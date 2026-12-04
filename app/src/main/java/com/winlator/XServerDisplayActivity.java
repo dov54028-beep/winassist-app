@@ -2,6 +2,7 @@ package com.winlator;
 
 import android.app.Activity;
 import android.app.PictureInPictureParams;
+import android.view.accessibility.AccessibilityManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -244,6 +245,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
             @Override
             public void onMapWindow(Window window) {
+                updateTalkBackWindowLabel(window);
                 if (!flags[0] && window.isRenderable() && !window.getClassName().isEmpty()) {
                     xServerView.getRenderer().setCursorVisible(true);
                     preloaderDialog.closeOnUiThread();
@@ -261,6 +263,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
             @Override
             public void onUnmapWindow(Window window) {
+                updateTalkBackWindowLabel(null);
                 changeFrameRatingVisibility(window, false);
             }
         });
@@ -421,6 +424,20 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     public SharedPreferences getPreferences() {
         return preferences;
+    }
+
+    private boolean isTalkBackTouchExplorationEnabled() {
+        AccessibilityManager manager = (AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);
+        return manager != null && manager.isEnabled() && manager.isTouchExplorationEnabled();
+    }
+
+    private void updateTalkBackWindowLabel(Window window) {
+        if (xServerView == null || !isTalkBackTouchExplorationEnabled()) return;
+        String title = window == null ? "" : window.getName();
+        String className = window == null ? "" : window.getClassName();
+        String label = title.isEmpty() ? className : title;
+        xServerView.setContentDescription(label.isEmpty() ? "Vùng giả lập Windows" : "Cửa sổ Windows: " + label);
+        if (window != null) xServerView.announceForAccessibility(xServerView.getContentDescription());
     }
 
     private void exit() {
@@ -595,7 +612,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         touchpadView = new TouchpadView(this, xServer, capturePointerOnExternalMouse);
         touchpadView.setSensitivity(globalCursorSpeed);
         touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
-        touchpadView.setWinAssistGestureMode(preferences.getBoolean("winassist_accessibility_mode", false));
+        boolean talkBackEnabled = isTalkBackTouchExplorationEnabled();
+        touchpadView.setWinAssistGestureMode(!talkBackEnabled && preferences.getBoolean("winassist_accessibility_mode", false));
+        if (talkBackEnabled) xServerView.setContentDescription("Vùng giả lập Windows, điều khiển bằng TalkBack");
         touchpadView.setFourFingersTapCallback(() -> {
             if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
         });
