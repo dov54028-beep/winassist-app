@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
+import android.view.accessibility.AccessibilityEvent;
 
 import com.winlator.xserver.Pointer;
 import com.winlator.xserver.Window;
@@ -98,13 +99,13 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
             return true;
         }
         if (action == AccessibilityNodeInfo.ACTION_FOCUS) {
-            hostView.post(() -> hostView.sendAccessibilityEvent(AccessibilityNodeInfo.TYPE_VIEW_FOCUSED));
+            hostView.post(() -> hostView.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED));
             return true;
         }
         return action == AccessibilityNodeInfo.ACTION_CLEAR_FOCUS;
     }
 
     public void invalidateNodes() {
-        hostView.sendAccessibilityEvent(AccessibilityNodeInfo.TYPE_WINDOW_CONTENT_CHANGED);
+        hostView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
     }
 }
