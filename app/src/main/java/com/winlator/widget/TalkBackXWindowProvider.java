@@ -2,6 +2,7 @@ package com.winlator.widget;
 
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
@@ -35,7 +36,6 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
         for (Window window : xServer.windowManager.getWindowsSnapshot()) {
             if (window == xServer.windowManager.rootWindow || !window.attributes.isViewable()) continue;
             if (!window.isInputOutput()) continue;
-            if (window.getName().isEmpty() && window.getClassName().isEmpty()) continue;
             result.add(window);
         }
         return result;
@@ -49,7 +49,12 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
             info.setContentDescription("Cây cửa sổ giả lập Windows");
             info.setFocusable(true);
             info.setVisibleToUser(true);
-            for (Window window : getAccessibleWindows()) info.addChild(hostView, window.id);
+            for (Window window : getAccessibleWindows()) {
+                Window parent = window.getParent();
+                if (parent == null || parent == xServer.windowManager.rootWindow || !isAccessible(parent)) {
+                    info.addChild(hostView, window.id);
+                }
+            }
             return info;
         }
 
@@ -58,19 +63,53 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
 
         AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain();
         info.setSource(hostView, virtualViewId);
-        info.setParent(hostView);
-        info.setClassName(window.getClassName().isEmpty() ? "android.view.View" : window.getClassName());
+        Window parent = window.getParent();
+        if (parent != null && parent != xServer.windowManager.rootWindow && isAccessible(parent)) {
+            info.setParent(hostView, parent.id);
+        }
+        else info.setParent(hostView);
+        String role = getRole(window);
+        info.setClassName(role);
         String title = window.getName();
-        info.setText(title.isEmpty() ? window.getClassName() : title);
-        info.setContentDescription(title.isEmpty() ? window.getClassName() : title);
+        String className = window.getClassName();
+        String label = title.isEmpty() ? (className.isEmpty() ? "Cửa sổ " + window.id : className) : title;
+        info.setText(title.isEmpty() ? label : title);
+        info.setContentDescription(label);
         info.setFocusable(true);
-        info.setClickable(true);
+        info.setClickable(isClickableRole(role));
+        info.setCheckable("android.widget.CheckBox".equals(role));
+        info.setEditable("android.widget.EditText".equals(role));
+        if (info.isEditable()) info.setInputType(InputType.TYPE_CLASS_TEXT);
         info.setVisibleToUser(true);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_FOCUS);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_FOCUS);
         info.setBoundsInParent(getAbsoluteBounds(window));
+        for (Window child : window.getChildren()) {
+            if (isAccessible(child)) info.addChild(hostView, child.id);
+        }
         return info;
+    }
+
+    private boolean isAccessible(Window window) {
+        return window != null && window != xServer.windowManager.rootWindow &&
+                window.attributes.isViewable() && window.isInputOutput();
+    }
+
+    private String getRole(Window window) {
+        String value = (window.getClassName() + " " + window.getName()).toLowerCase();
+        if (value.contains("checkbox") || value.contains("check box")) return "android.widget.CheckBox";
+        if (value.contains("edit") || value.contains("text")) return "android.widget.EditText";
+        if (value.contains("button") || value.contains("btn")) return "android.widget.Button";
+        if (value.contains("menu") || value.contains("popup")) return "android.view.Menu";
+        if (value.contains("list")) return "android.widget.ListView";
+        if (value.contains("dialog")) return "android.app.Dialog";
+        return "android.view.View";
+    }
+
+    private boolean isClickableRole(String role) {
+        return "android.widget.Button".equals(role) || "android.widget.CheckBox".equals(role) ||
+                "android.view.Menu".equals(role) || "android.view.View".equals(role);
     }
 
     private Rect getAbsoluteBounds(Window window) {
