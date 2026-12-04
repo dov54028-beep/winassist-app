@@ -93,7 +93,8 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
 
     private boolean isAccessible(Window window) {
         return window != null && window != xServer.windowManager.rootWindow &&
-                window.attributes.isViewable() && window.isInputOutput();
+                window.attributes.isViewable() && window.isInputOutput() &&
+                (!window.getName().isEmpty() || !window.getClassName().isEmpty());
     }
 
     private String getRole(Window window) {
@@ -128,7 +129,7 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
     public boolean performAction(int virtualViewId, int action, Bundle arguments) {
         Window window = xServer.windowManager.getWindow(virtualViewId);
         if (window == null) return false;
-        if (action == AccessibilityNodeInfo.ACTION_CLICK) {
+        if (action == AccessibilityNodeInfo.ACTION_CLICK && isClickableRole(getRole(window))) {
             int x = getAbsoluteBounds(window).centerX();
             int y = getAbsoluteBounds(window).centerY();
             xServer.injectPointerMove(x, y);
