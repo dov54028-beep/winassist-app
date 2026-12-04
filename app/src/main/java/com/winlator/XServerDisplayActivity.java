@@ -240,11 +240,13 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         xServer.windowManager.addOnWindowModificationListener(new WindowManager.OnWindowModificationListener() {
             @Override
             public void onUpdateWindowContent(Window window) {
+                if (xServerView != null) xServerView.invalidateTalkBackNodes();
                 if (window.id == frameRatingWindowId) frameRating.update();
             }
 
             @Override
             public void onMapWindow(Window window) {
+                if (xServerView != null) xServerView.invalidateTalkBackNodes();
                 updateTalkBackWindowLabel(window);
                 if (!flags[0] && window.isRenderable() && !window.getClassName().isEmpty()) {
                     xServerView.getRenderer().setCursorVisible(true);
@@ -263,6 +265,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
             @Override
             public void onUnmapWindow(Window window) {
+                if (xServerView != null) xServerView.invalidateTalkBackNodes();
                 updateTalkBackWindowLabel(null);
                 changeFrameRatingVisibility(window, false);
             }

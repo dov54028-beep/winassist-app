@@ -5,6 +5,7 @@ import android.content.Context;
 import android.opengl.GLSurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.FrameLayout;
 
 import com.winlator.renderer.GLRenderer;
@@ -13,6 +14,7 @@ import com.winlator.xserver.XServer;
 @SuppressLint("ViewConstructor")
 public class XServerView extends GLSurfaceView {
     private final GLRenderer renderer;
+    private final TalkBackXWindowProvider talkBackProvider;
 
     public XServerView(Context context, XServer xServer) {
         super(context);
@@ -23,6 +25,13 @@ public class XServerView extends GLSurfaceView {
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         setFocusable(true);
         setContentDescription("Vùng giả lập Windows");
+        talkBackProvider = new TalkBackXWindowProvider(this, xServer);
+        setAccessibilityDelegate(new AccessibilityDelegate() {
+            @Override
+            public AccessibilityNodeProvider getAccessibilityNodeProvider(View host) {
+                return talkBackProvider;
+            }
+        });
         renderer = new GLRenderer(this, xServer);
         setRenderer(renderer);
         setRenderMode(RENDERMODE_WHEN_DIRTY);
@@ -30,5 +39,9 @@ public class XServerView extends GLSurfaceView {
 
     public GLRenderer getRenderer() {
         return renderer;
+    }
+
+    public void invalidateTalkBackNodes() {
+        talkBackProvider.invalidateNodes();
     }
 }
