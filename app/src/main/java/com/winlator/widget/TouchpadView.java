@@ -17,6 +17,7 @@ import com.winlator.renderer.ViewTransformation;
 import com.winlator.winhandler.MouseEventFlags;
 import com.winlator.winhandler.WinHandler;
 import com.winlator.xserver.Pointer;
+import com.winlator.xserver.XKeycode;
 import com.winlator.xserver.XServer;
 
 public class TouchpadView extends View implements View.OnCapturedPointerListener {
@@ -37,6 +38,13 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
     private Finger fingerPointerButtonRight;
     private float scrollAccumY = 0;
     private boolean scrolling = false;
+    private boolean winAssistGestureMode = false;
+    private float assistGestureStartX;
+    private float assistGestureStartY;
+    private long assistGestureStartTime;
+    private long assistLastTapTime;
+    private static final int ASSIST_SWIPE_DISTANCE = 80;
+    private static final int ASSIST_DOUBLE_TAP_TIMEOUT = 350;
     private final XServer xServer;
     private Runnable fourFingersTapCallback;
     private final float[] xform = XForm.getInstance();
@@ -136,6 +144,9 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (winAssistGestureMode && !event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            return handleWinAssistGesture(event);
+        }
         int actionIndex = event.getActionIndex();
         int pointerId = event.getPointerId(actionIndex);
         int actionMasked = event.getActionMasked();
@@ -188,6 +199,43 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         }
 
         return true;
+    }
+
+    private boolean handleWinAssistGesture(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                assistGestureStartX = event.getX();
+                assistGestureStartY = event.getY();
+                assistGestureStartTime = System.currentTimeMillis();
+                return true;
+            case MotionEvent.ACTION_UP:
+                float dx = event.getX() - assistGestureStartX;
+                float dy = event.getY() - assistGestureStartY;
+                if (Math.abs(dy) >= ASSIST_SWIPE_DISTANCE && Math.abs(dy) > Math.abs(dx)) {
+                    injectAssistKey(dy < 0 ? XKeycode.KEY_UP : XKeycode.KEY_DOWN);
+                }
+                else if (Math.abs(dx) < MAX_TAP_TRAVEL_DISTANCE && Math.abs(dy) < MAX_TAP_TRAVEL_DISTANCE &&
+                        System.currentTimeMillis() - assistGestureStartTime < MAX_TAP_MILLISECONDS) {
+                    long now = System.currentTimeMillis();
+                    if (now - assistLastTapTime <= ASSIST_DOUBLE_TAP_TIMEOUT) {
+                        injectAssistKey(XKeycode.KEY_ENTER);
+                        assistLastTapTime = 0;
+                    }
+                    else assistLastTapTime = now;
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                assistLastTapTime = 0;
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private void injectAssistKey(XKeycode keycode) {
+        if (!isEnabled()) return;
+        xServer.injectKeyPress(keycode);
+        postDelayed(() -> xServer.injectKeyRelease(keycode), 30);
     }
 
     private void handleFingerUp(Finger finger1) {
@@ -351,6 +399,20 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
 
     public void setMoveCursorToTouchpoint(boolean moveCursorToTouchpoint) {
         this.moveCursorToTouchpoint = moveCursorToTouchpoint;
+    }
+
+    public void setWinAssistGestureMode(boolean enabled) {
+        this.winAssistGestureMode = enabled;
+        if (enabled) {
+            if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT)) {
+                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
+            }
+            if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_RIGHT)) {
+                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
+            }
+            for (byte i = 0; i < MAX_FINGERS; i++) fingers[i] = null;
+            numFingers = 0;
+        }
     }
 
     public boolean onExternalMouseEvent(MotionEvent event) {

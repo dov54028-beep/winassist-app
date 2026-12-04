@@ -86,6 +86,24 @@
                         android:text="@string/move_cursor_to_touchpoint" />
 
                     <CheckBox
+                        android:id="@+id/CBWinAssistAccessibilityMode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/winassist_accessibility_mode" />
+
+                    <CheckBox
+                        android:id="@+id/CBWinAssistHeadlessMode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/winassist_headless_mode" />
+
+                    <CheckBox
+                        android:id="@+id/CBWinAssistNvdaExperimental"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/winassist_nvda_experimental" />
+
+                    <CheckBox
                         android:id="@+id/CBCapturePointerOnExternalMouse"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

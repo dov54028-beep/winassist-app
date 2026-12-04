@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Winlator</string>
+    <string name="app_name">WinAssist Android</string>
     <string name="run">Run</string>
     <string name="edit">Edit</string>
     <string name="remove">Remove</string>
@@ -244,6 +244,9 @@
     <string name="removing_files">Removing Files...</string>
     <string name="disable_mouse_input">Disable Mouse Input</string>
     <string name="move_cursor_to_touchpoint">Move Cursor to Touchpoint</string>
+    <string name="winassist_accessibility_mode">Cử chỉ WinAssist: vuốt lên/xuống = phím mũi tên, chạm hai lần = Enter</string>
+    <string name="winassist_headless_mode">Desktop ảo WinAssist (ẩn cửa sổ desktop)</string>
+    <string name="winassist_nvda_experimental">Cờ tích hợp NVDA thử nghiệm (chưa đảm bảo hoạt động)</string>
     <string name="dpi_font_size">DPI (Font Size)</string>
     <string name="gamepad_model">Gamepad Model</string>
     <string name="file_manager">File Manager</string>

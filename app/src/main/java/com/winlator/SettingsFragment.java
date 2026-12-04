@@ -136,6 +136,15 @@ public class SettingsFragment extends Fragment {
         final CheckBox cbMoveCursorToTouchpoint = view.findViewById(R.id.CBMoveCursorToTouchpoint);
         cbMoveCursorToTouchpoint.setChecked(preferences.getBoolean("move_cursor_to_touchpoint", false));
 
+        final CheckBox cbWinAssistAccessibilityMode = view.findViewById(R.id.CBWinAssistAccessibilityMode);
+        cbWinAssistAccessibilityMode.setChecked(preferences.getBoolean("winassist_accessibility_mode", false));
+
+        final CheckBox cbWinAssistHeadlessMode = view.findViewById(R.id.CBWinAssistHeadlessMode);
+        cbWinAssistHeadlessMode.setChecked(preferences.getBoolean("winassist_headless_mode", false));
+
+        final CheckBox cbWinAssistNvdaExperimental = view.findViewById(R.id.CBWinAssistNvdaExperimental);
+        cbWinAssistNvdaExperimental.setChecked(preferences.getBoolean("winassist_nvda_experimental", false));
+
         final CheckBox cbCapturePointerOnExternalMouse = view.findViewById(R.id.CBCapturePointerOnExternalMouse);
         cbCapturePointerOnExternalMouse.setChecked(preferences.getBoolean("capture_pointer_on_external_mouse", true));
 
@@ -228,6 +237,9 @@ public class SettingsFragment extends Fragment {
             editor.putString("box64_version", StringUtils.parseIdentifier(sBox64Version.getSelectedItem()));
             editor.putString("box64_preset", Box64PresetManager.getSpinnerSelectedId(sBox64Preset));
             editor.putBoolean("move_cursor_to_touchpoint", cbMoveCursorToTouchpoint.isChecked());
+            editor.putBoolean("winassist_accessibility_mode", cbWinAssistAccessibilityMode.isChecked());
+            editor.putBoolean("winassist_headless_mode", cbWinAssistHeadlessMode.isChecked());
+            editor.putBoolean("winassist_nvda_experimental", cbWinAssistNvdaExperimental.isChecked());
             editor.putBoolean("capture_pointer_on_external_mouse", cbCapturePointerOnExternalMouse.isChecked());
             editor.putFloat("cursor_speed", sbCursorSpeed.getValue() / 100.0f);
             editor.putFloat("cursor_scale", sbCursorSize.getValue() / 100.0f);
