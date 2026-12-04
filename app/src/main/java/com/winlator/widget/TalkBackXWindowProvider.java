@@ -4,27 +4,31 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
-import android.view.accessibility.AccessibilityEvent;
 
 import com.winlator.xserver.Pointer;
 import com.winlator.xserver.Window;
+import com.winlator.xserver.WindowManager;
+import com.winlator.xserver.XKeycode;
 import com.winlator.xserver.XServer;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
  * Exposes the X server's mapped windows as virtual Android accessibility nodes.
- * It intentionally exposes only metadata and a safe click action; text/control
- * extraction is a later bridge layer because X11 pixels do not contain a
- * semantic accessibility tree by themselves.
+ * This is a metadata bridge; pixel-only controls remain unavailable until Wine
+ * exposes their semantic information.
  */
 public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
     private static final int HOST_ID = View.NO_ID;
     private final XServerView hostView;
     private final XServer xServer;
+    private int accessibilityFocusedId = View.NO_ID;
 
     public TalkBackXWindowProvider(XServerView hostView, XServer xServer) {
         this.hostView = hostView;
@@ -34,10 +38,12 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
     private List<Window> getAccessibleWindows() {
         ArrayList<Window> result = new ArrayList<>();
         for (Window window : xServer.windowManager.getWindowsSnapshot()) {
-            if (window == xServer.windowManager.rootWindow || !window.attributes.isViewable()) continue;
-            if (!window.isInputOutput()) continue;
-            result.add(window);
+            if (isAccessible(window)) result.add(window);
         }
+        Collections.sort(result, Comparator
+                .comparingInt((Window window) -> getAbsoluteBounds(window).top)
+                .thenComparingInt(window -> getAbsoluteBounds(window).left)
+                .thenComparingInt(window -> window.id));
         return result;
     }
 
@@ -46,7 +52,7 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
         if (virtualViewId == HOST_ID) {
             AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(hostView);
             info.setClassName(XServerView.class.getName());
-            info.setContentDescription("Cây cửa sổ giả lập Windows");
+            info.setContentDescription("Cây điều khiển giả lập Windows");
             info.setFocusable(true);
             info.setVisibleToUser(true);
             for (Window window : getAccessibleWindows()) {
@@ -59,7 +65,7 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
         }
 
         Window window = xServer.windowManager.getWindow(virtualViewId);
-        if (window == null || !window.attributes.isViewable()) return null;
+        if (!isAccessible(window)) return null;
 
         AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain();
         info.setSource(hostView, virtualViewId);
@@ -68,22 +74,28 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
             info.setParent(hostView, parent.id);
         }
         else info.setParent(hostView);
+
         String role = getRole(window);
-        info.setClassName(role);
         String title = window.getName();
         String className = window.getClassName();
-        String label = title.isEmpty() ? (className.isEmpty() ? "Cửa sổ " + window.id : className) : title;
+        String rawLabel = title.isEmpty() ? (className.isEmpty() ? "Cửa sổ " + window.id : className) : title;
+        String label = getRoleLabel(role) + ": " + rawLabel;
+
+        info.setClassName(role);
         info.setText(title.isEmpty() ? label : title);
         info.setContentDescription(label);
         info.setFocusable(true);
+        info.setAccessibilityFocused(virtualViewId == accessibilityFocusedId);
         info.setClickable(isClickableRole(role));
         info.setCheckable("android.widget.CheckBox".equals(role));
         info.setEditable("android.widget.EditText".equals(role));
         if (info.isEditable()) info.setInputType(InputType.TYPE_CLASS_TEXT);
         info.setVisibleToUser(true);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_FOCUS);
+        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_ACCESSIBILITY_FOCUS);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
         info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_FOCUS);
+        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS);
         info.setBoundsInParent(getAbsoluteBounds(window));
         for (Window child : window.getChildren()) {
             if (isAccessible(child)) info.addChild(hostView, child.id);
@@ -108,9 +120,24 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
         return "android.view.View";
     }
 
+    private String getRoleLabel(String role) {
+        if ("android.widget.Button".equals(role)) return "Nút";
+        if ("android.widget.CheckBox".equals(role)) return "Hộp kiểm";
+        if ("android.widget.EditText".equals(role)) return "Trường nhập";
+        if ("android.view.Menu".equals(role)) return "Menu";
+        if ("android.widget.ListView".equals(role)) return "Danh sách";
+        if ("android.app.Dialog".equals(role)) return "Hộp thoại";
+        return "Cửa sổ";
+    }
+
     private boolean isClickableRole(String role) {
         return "android.widget.Button".equals(role) || "android.widget.CheckBox".equals(role) ||
                 "android.view.Menu".equals(role) || "android.view.View".equals(role);
+    }
+
+    private boolean isControlRole(String role) {
+        return "android.widget.Button".equals(role) || "android.widget.CheckBox".equals(role) ||
+                "android.view.Menu".equals(role);
     }
 
     private Rect getAbsoluteBounds(Window window) {
@@ -128,18 +155,40 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
     @Override
     public boolean performAction(int virtualViewId, int action, Bundle arguments) {
         Window window = xServer.windowManager.getWindow(virtualViewId);
-        if (window == null) return false;
+        if (!isAccessible(window)) return false;
+
         if (action == AccessibilityNodeInfo.ACTION_CLICK && isClickableRole(getRole(window))) {
-            int x = getAbsoluteBounds(window).centerX();
-            int y = getAbsoluteBounds(window).centerY();
-            xServer.injectPointerMove(x, y);
-            xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
-            xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
+            xServer.windowManager.setFocus(window, WindowManager.FocusRevertTo.NONE);
+            if (isControlRole(getRole(window))) {
+                xServer.injectKeyPress(XKeycode.KEY_ENTER);
+                xServer.injectKeyRelease(XKeycode.KEY_ENTER);
+            }
+            else {
+                int x = getAbsoluteBounds(window).centerX();
+                int y = getAbsoluteBounds(window).centerY();
+                xServer.injectPointerMove(x, y);
+                xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
+                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
+            }
             hostView.invalidate();
             return true;
         }
-        if (action == AccessibilityNodeInfo.ACTION_FOCUS) {
-            hostView.post(() -> hostView.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED));
+
+        if (action == AccessibilityNodeInfo.ACTION_FOCUS ||
+                action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS) {
+            xServer.windowManager.setFocus(window, WindowManager.FocusRevertTo.NONE);
+            accessibilityFocusedId = virtualViewId;
+            hostView.post(() -> hostView.sendTalkBackAccessibilityEvent(virtualViewId,
+                    AccessibilityEvent.TYPE_VIEW_FOCUSED));
+            hostView.post(() -> hostView.sendTalkBackAccessibilityEvent(virtualViewId,
+                    AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED));
+            return true;
+        }
+
+        if (action == AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS && accessibilityFocusedId == virtualViewId) {
+            accessibilityFocusedId = View.NO_ID;
+            hostView.post(() -> hostView.sendTalkBackAccessibilityEvent(virtualViewId,
+                    AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED));
             return true;
         }
         return action == AccessibilityNodeInfo.ACTION_CLEAR_FOCUS;

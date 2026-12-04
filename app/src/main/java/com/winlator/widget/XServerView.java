@@ -5,6 +5,7 @@ import android.content.Context;
 import android.opengl.GLSurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.FrameLayout;
 
@@ -43,5 +44,12 @@ public class XServerView extends GLSurfaceView {
 
     public void invalidateTalkBackNodes() {
         talkBackProvider.invalidateNodes();
+    }
+
+    public void sendTalkBackAccessibilityEvent(int virtualViewId, int eventType) {
+        AccessibilityEvent event = AccessibilityEvent.obtain(eventType);
+        event.setSource(this, virtualViewId);
+        if (getParent() != null) getParent().requestSendAccessibilityEvent(this, event);
+        event.recycle();
     }
 }
