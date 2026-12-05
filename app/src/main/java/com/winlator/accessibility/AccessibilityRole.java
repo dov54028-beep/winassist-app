@@ -1,25 +1,31 @@
 package com.winlator.accessibility;
 
 public enum AccessibilityRole {
-    WINDOW("android.view.View"),
-    BUTTON("android.widget.Button"),
-    CHECKBOX("android.widget.CheckBox"),
-    EDIT_TEXT("android.widget.EditText"),
-    MENU("android.view.Menu"),
-    LIST("android.widget.ListView"),
-    LIST_ITEM("android.view.View"),
-    DIALOG("android.app.Dialog"),
-    TEXT("android.widget.TextView"),
-    IMAGE("android.widget.ImageView"),
-    UNKNOWN("android.view.View");
+    WINDOW("android.view.View", "Cửa sổ"),
+    BUTTON("android.widget.Button", "Nút"),
+    CHECKBOX("android.widget.CheckBox", "Hộp kiểm"),
+    EDIT_TEXT("android.widget.EditText", "Ô nhập"),
+    MENU("android.view.Menu", "Menu"),
+    LIST("android.widget.ListView", "Danh sách"),
+    LIST_ITEM("android.view.View", "Mục danh sách"),
+    DIALOG("android.app.Dialog", "Hộp thoại"),
+    TEXT("android.widget.TextView", "Văn bản"),
+    IMAGE("android.widget.ImageView", "Hình ảnh"),
+    UNKNOWN("android.view.View", "Mục giao diện");
 
     private final String androidClassName;
+    private final String displayName;
 
-    AccessibilityRole(String androidClassName) {
+    AccessibilityRole(String androidClassName, String displayName) {
         this.androidClassName = androidClassName;
+        this.displayName = displayName;
     }
 
     public String getAndroidClassName() {
         return androidClassName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
     }
 }

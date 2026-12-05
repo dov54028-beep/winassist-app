@@ -69,10 +69,10 @@ public final class SemanticExploreByTouchHelper extends ExploreByTouchHelper {
     protected void onPopulateNodeForVirtualView(int virtualViewId, @NonNull AccessibilityNodeInfoCompat info) {
         SemanticNode node = nodeFor(virtualViewId);
         if (node == null) return;
-        String label = node.getName().isEmpty() ? node.getRole().name() : node.getName();
+        String label = node.getName().isEmpty() ? node.getRole().getDisplayName() : node.getName();
         info.setClassName(node.getRole().getAndroidClassName());
         info.setText(node.getText().isEmpty() ? label : node.getText());
-        info.setContentDescription(node.getRole().name() + ": " + label);
+        info.setContentDescription(node.getRole().getDisplayName() + ": " + label);
         info.setBoundsInParent(node.getBounds());
         info.setEnabled(node.isEnabled());
         info.setFocusable(true);
