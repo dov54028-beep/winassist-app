@@ -617,6 +617,13 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
         boolean talkBackEnabled = isTalkBackTouchExplorationEnabled();
         touchpadView.setWinAssistGestureMode(!talkBackEnabled && preferences.getBoolean("winassist_accessibility_mode", false));
+        if (talkBackEnabled) {
+            // Keep the transparent mouse overlay from becoming TalkBack's
+            // focused node and hiding the virtual X-window descendants.
+            touchpadView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            touchpadView.setFocusable(false);
+            touchpadView.setFocusableInTouchMode(false);
+        }
         if (talkBackEnabled) xServerView.setContentDescription("Vùng giả lập Windows, điều khiển bằng TalkBack");
         touchpadView.setFourFingersTapCallback(() -> {
             if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);

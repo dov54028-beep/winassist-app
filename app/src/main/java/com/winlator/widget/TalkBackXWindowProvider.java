@@ -193,6 +193,6 @@ public class TalkBackXWindowProvider extends AccessibilityNodeProvider {
     }
 
     public void invalidateNodes() {
-        hostView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        hostView.sendTalkBackContentChanged();
     }
 }

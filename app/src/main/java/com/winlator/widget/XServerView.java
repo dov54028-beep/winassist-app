@@ -25,6 +25,7 @@ public class XServerView extends GLSurfaceView {
         setPreserveEGLContextOnPause(true);
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         setFocusable(true);
+        setFocusableInTouchMode(true);
         setContentDescription("Vùng giả lập Windows");
         talkBackProvider = new TalkBackXWindowProvider(this, xServer);
         setAccessibilityDelegate(new AccessibilityDelegate() {
@@ -44,6 +45,14 @@ public class XServerView extends GLSurfaceView {
 
     public void invalidateTalkBackNodes() {
         talkBackProvider.invalidateNodes();
+    }
+
+    public void sendTalkBackContentChanged() {
+        AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
+        event.setSource(this);
+        if (getParent() != null) getParent().requestSendAccessibilityEvent(this, event);
+        event.recycle();
     }
 
     public void sendTalkBackAccessibilityEvent(int virtualViewId, int eventType) {
