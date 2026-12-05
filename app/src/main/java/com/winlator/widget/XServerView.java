@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Rect;
 import android.opengl.GLSurfaceView;
 import android.os.Bundle;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
@@ -34,6 +35,7 @@ public class XServerView extends GLSurfaceView {
     private final XWindowSemanticSource semanticSource;
     private final SemanticExploreByTouchHelper semanticHelper;
     private final XServer xServer;
+    private boolean semanticRefreshPending;
 
     public XServerView(Context context, XServer xServer) {
         super(context);
@@ -60,16 +62,15 @@ public class XServerView extends GLSurfaceView {
         renderer = new GLRenderer(this, xServer);
         setRenderer(renderer);
         setRenderMode(RENDERMODE_WHEN_DIRTY);
-        refreshSemanticTree();
+        refreshSemanticTreeOnUiThread();
     }
 
     private boolean dispatchSemanticAction(SemanticNode node, int action, Bundle arguments) {
         if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS ||
                 action == android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS) {
             semanticStore.setFocusedNodeId(node.getId());
-            WindowManager.FocusRevertTo revert = WindowManager.FocusRevertTo.NONE;
             com.winlator.xserver.Window window = xServer.windowManager.getWindow((int)node.getId());
-            if (window != null) xServer.windowManager.setFocus(window, revert);
+            if (window != null) xServer.windowManager.setFocus(window, WindowManager.FocusRevertTo.NONE);
             return true;
         }
         if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK &&
@@ -98,27 +99,56 @@ public class XServerView extends GLSurfaceView {
     }
 
     public void refreshSemanticTree() {
-        List<SemanticNode> snapshot = semanticSource.snapshot();
-        semanticHelper.updateSnapshot(snapshot);
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            refreshSemanticTreeOnUiThread();
+        }
+        else {
+            post(this::refreshSemanticTreeOnUiThread);
+        }
     }
 
     public void invalidateTalkBackNodes() {
-        refreshSemanticTree();
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            refreshSemanticTreeOnUiThread();
+        }
+        else if (!semanticRefreshPending) {
+            semanticRefreshPending = true;
+            post(() -> {
+                semanticRefreshPending = false;
+                refreshSemanticTreeOnUiThread();
+            });
+        }
     }
 
     public void sendTalkBackContentChanged() {
-        refreshSemanticTree();
-        AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
-        event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
-        event.setSource(this);
-        if (getParent() != null) getParent().requestSendAccessibilityEvent(this, event);
-        event.recycle();
+        post(() -> {
+            refreshSemanticTreeOnUiThread();
+            AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+            event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
+            event.setSource(this);
+            if (getParent() != null) getParent().requestSendAccessibilityEvent(this, event);
+            event.recycle();
+        });
     }
 
     public void sendTalkBackAccessibilityEvent(int virtualViewId, int eventType) {
-        AccessibilityEvent event = AccessibilityEvent.obtain(eventType);
-        event.setSource(this, virtualViewId);
-        if (getParent() != null) getParent().requestSendAccessibilityEvent(this, event);
-        event.recycle();
+        post(() -> {
+            AccessibilityEvent event = AccessibilityEvent.obtain(eventType);
+            event.setSource(this, virtualViewId);
+            if (getParent() != null) getParent().requestSendAccessibilityEvent(this, event);
+            event.recycle();
+        });
+    }
+
+    private void refreshSemanticTreeOnUiThread() {
+        if (Looper.myLooper() != Looper.getMainLooper()) return;
+        try {
+            List<SemanticNode> snapshot = semanticSource.snapshot();
+            semanticHelper.updateSnapshot(snapshot);
+        }
+        catch (RuntimeException ignored) {
+            // XServer may change its window tree while an EXE starts or exits.
+            // Keep the last valid accessibility snapshot instead of crashing the host.
+        }
     }
 }
