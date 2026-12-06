@@ -87,13 +87,9 @@ public final class XWindowSemanticSource {
 
     /** Hides implementation subwindows that have no control meaning of their own. */
     private boolean isExposed(Window window, AccessibilityRole role, String title) {
-        if (role != AccessibilityRole.WINDOW) return true;
-        if (isDesktopWindow(window)) return true;
-        // A generic top-level window with a real title is useful context. Generic
-        // child windows are implementation details and must not flood TalkBack.
-        Window parent = window.getParent();
-        boolean topLevel = parent == null || parent == xServer.windowManager.rootWindow;
-        return topLevel && !title.isEmpty();
+        // Generic X11 implementation windows are never accessibility controls.
+        // Only desktop and a classified control/dialog/list item are exposed.
+        return role != AccessibilityRole.WINDOW;
     }
 
     private long nearestExposedParentId(Window window, Set<Integer> exposedIds) {
@@ -107,6 +103,7 @@ public final class XWindowSemanticSource {
 
     private AccessibilityRole getRole(String className, String title) {
         String value = (className + " " + title).toLowerCase();
+        if (value.contains("explorer.exe")) return AccessibilityRole.DESKTOP;
         if (value.matches(".*\\.(exe|com|bat|msi)(\\s|$).*")) return AccessibilityRole.LIST_ITEM;
         if (value.contains("checkbox") || value.contains("check box")) return AccessibilityRole.CHECKBOX;
         if (value.contains("button") || value.contains("btn")) return AccessibilityRole.BUTTON;

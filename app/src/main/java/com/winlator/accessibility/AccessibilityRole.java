@@ -2,6 +2,7 @@ package com.winlator.accessibility;
 
 public enum AccessibilityRole {
     WINDOW("android.view.View", "Cửa sổ"),
+    DESKTOP("android.view.View", "Màn hình desktop"),
     BUTTON("android.widget.Button", "Nút"),
     CHECKBOX("android.widget.CheckBox", "Hộp kiểm"),
     EDIT_TEXT("android.widget.EditText", "Ô nhập"),
