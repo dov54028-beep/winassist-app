@@ -1014,7 +1014,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             cmdArgs = "/dir "+StringUtils.escapeDOSPath(execDir)+" \""+filename+"\""+execArgs;
         }
 
-        if (cmdArgs.isEmpty()) cmdArgs = "/dir C:\\windows \"wfm.exe\"";
+        // Do not open the file manager on a normal container launch. The shell
+        // desktop is already started by `wine explorer /desktop=shell`; wfm.exe
+        // should only be launched when the user explicitly opens it.
+        if (cmdArgs.isEmpty()) cmdArgs = "";
 
         if (overrideEnvVars != null && overrideEnvVars.has("EXTRA_EXEC_ARGS")) {
             cmdArgs += " "+overrideEnvVars.get("EXTRA_EXEC_ARGS");
