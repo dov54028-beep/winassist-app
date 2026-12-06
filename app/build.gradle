@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+def stableKeystorePath = System.getenv('WINASSIST_KEYSTORE_PATH')
+def stableKeystorePassword = System.getenv('WINASSIST_KEYSTORE_PASSWORD')
+def stableKeyAlias = System.getenv('WINASSIST_KEY_ALIAS')
+def stableKeyPassword = System.getenv('WINASSIST_KEY_PASSWORD')
+
 android {
     namespace 'com.winlator'
     compileSdk 35
@@ -8,14 +13,28 @@ android {
         applicationId 'com.winlator'
         minSdkVersion 26
         targetSdkVersion 28
-        versionCode 33
-        versionName "11.2"
+        versionCode 34
+        versionName "11.3-accessibility"
+    }
+
+    signingConfigs {
+        stableDebug {
+            if (stableKeystorePath && stableKeystorePassword && stableKeyAlias && stableKeyPassword) {
+                storeFile file(stableKeystorePath)
+                storePassword stableKeystorePassword
+                keyAlias stableKeyAlias
+                keyPassword stableKeyPassword
+            }
+        }
     }
 
     buildTypes {
         debug {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (stableKeystorePath && stableKeystorePassword && stableKeyAlias && stableKeyPassword) {
+                signingConfig signingConfigs.stableDebug
+            }
 
             ndk {
                 abiFilters 'arm64-v8a'
